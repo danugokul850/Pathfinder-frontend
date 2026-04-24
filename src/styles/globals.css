@@ -1,0 +1,65 @@
+/* REQUIRED Tailwind directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Your custom styles */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply antialiased text-base-content bg-base-200/50;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-base-100/70 backdrop-blur-md border border-white/10 shadow-xl;
+  }
+
+  .pulse-primary {
+    @apply relative;
+  }
+  .pulse-primary::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-primary/40 animate-ping;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-1.5;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-base-300 rounded-full hover:bg-primary/30 transition-colors;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary font-black;
+  }
+
+  .hover-lift {
+    @apply transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg;
+  }
+}
+
+/* extra styles */
+.auth-bg {
+  background: radial-gradient(circle at top right, rgba(87, 13, 248, 0.05), transparent),
+              radial-gradient(circle at bottom left, rgba(240, 0, 184, 0.05), transparent);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
