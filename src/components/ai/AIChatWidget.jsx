@@ -1,108 +1,188 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Bot, Sparkles, Minus } from 'lucide-react';
+import { Bot, Send, X, Minimize2, Sparkles, Loader2 } from 'lucide-react';
 import api from '../../services/api';
-import ChatMessage from './ChatMessage';
+
+const QUICK_PROMPTS = [
+  'How do I start DSA prep?',
+  'Best roadmap for FAANG?',
+  'Explain Big O notation',
+];
 
 const AIChatWidget = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [input, setInput] = useState('');
+  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'ai', text: "Hi! I'm your PathFinder Mentor. Stuck on a DSA problem or need career advice?" }
+    { role: 'assistant', content: 'Hey! 👋 I\'m your AI Mentor. Ask me anything about placement prep, DSA, or career advice!' },
   ]);
-  const [isTyping, setIsTyping] = useState(false);
-  const scrollRef = useRef(null);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
 
-  // Auto-scroll to bottom on new message
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages, isTyping]);
+    if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, open]);
 
-  const handleSend = async (e) => {
-    e.preventDefault();
-    if (!input.trim() || isTyping) return;
+  const sendMessage = async (text) => {
+    const content = text || input.trim();
+    if (!content || loading) return;
 
-    const userMsg = { role: 'user', text: input };
-    setMessages(prev => [...prev, userMsg]);
+    setMessages((prev) => [...prev, { role: 'user', content }]);
     setInput('');
-    setIsTyping(true);
+    setLoading(true);
 
     try {
-      const res = await api.post('/ai/chat', { message: input });
-      setMessages(prev => [...prev, { role: 'ai', text: res.data.reply }]);
-    } catch (err) {
-      setMessages(prev => [...prev, { role: 'ai', text: "Sorry, I'm having trouble connecting right now. Please try again." }]);
+      const res = await api.post('/ai/chat', { message: content });
+      const responseData = res.data?.data || res.data;
+      const reply = responseData?.reply || responseData?.message || 'Sorry, I could not process that.';
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+    } catch {
+      setMessages((prev) => [...prev, { role: 'assistant', content: '⚠️ Something went wrong. Please try again.' }]);
     } finally {
-      setIsTyping(false);
+      setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
     }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end">
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+
+      {/* Chat Window */}
       <AnimatePresence>
-        {isOpen && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="card bg-base-100 shadow-2xl border border-base-300 w-80 sm:w-96 h-[500px] mb-4 overflow-hidden flex flex-col"
+            exit={{ opacity: 0, scale: 0.85, y: 20 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+            className="w-80 sm:w-96 h-[480px] bg-base-100 rounded-3xl shadow-2xl border border-base-300 flex flex-col overflow-hidden"
           >
-            {/* Header */}
-            <div className="p-4 bg-primary text-primary-content flex justify-between items-center shadow-lg">
+            {/* Widget Header */}
+            <div className="bg-primary text-primary-content p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="bg-white/20 p-1.5 rounded-lg"><Bot size={18}/></div>
+                <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                  <Bot size={18} />
+                </div>
                 <div>
-                  <h3 className="font-bold text-sm leading-none">AI Mentor</h3>
-                  <span className="text-[10px] opacity-70">Always Online</span>
+                  <p className="font-black text-sm">AI Mentor</p>
+                  <p className="text-xs opacity-70">Placement Coach • Online</p>
                 </div>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => setIsOpen(false)} className="btn btn-ghost btn-xs btn-square hover:bg-white/10"><Minus size={16}/></button>
+                <button onClick={() => setOpen(false)} className="btn btn-ghost btn-xs btn-circle text-primary-content hover:bg-white/20">
+                  <Minimize2 size={14} />
+                </button>
+                <button onClick={() => setOpen(false)} className="btn btn-ghost btn-xs btn-circle text-primary-content hover:bg-white/20">
+                  <X size={14} />
+                </button>
               </div>
             </div>
 
-            {/* Chat Body */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 bg-base-200/30">
-              {messages.map((m, i) => <ChatMessage key={i} message={m} />)}
-              {isTyping && (
-                <div className="chat chat-start">
-                  <div className="chat-bubble bg-base-100 border border-base-300 py-3">
-                    <span className="loading loading-dots loading-xs"></span>
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-base-200/20">
+              {messages.map((msg, i) => (
+                <div key={i} className={`flex gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                  {msg.role === 'assistant' && (
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-primary mt-1">
+                      <Bot size={14} />
+                    </div>
+                  )}
+                  <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-xs leading-relaxed
+                    ${msg.role === 'user'
+                      ? 'bg-primary text-primary-content rounded-tr-none'
+                      : 'bg-base-100 border border-base-300 rounded-tl-none'}`}>
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+
+              {loading && (
+                <div className="flex gap-2">
+                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <Bot size={14} />
+                  </div>
+                  <div className="bg-base-100 border border-base-300 px-3 py-2 rounded-2xl rounded-tl-none">
+                    <div className="flex gap-1">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
                   </div>
                 </div>
               )}
+              <div ref={bottomRef} />
             </div>
 
-            {/* Input Area */}
-            <form onSubmit={handleSend} className="p-3 bg-base-100 border-t border-base-300 flex gap-2">
-              <input 
+            {/* Quick Prompts */}
+            {messages.length <= 1 && (
+              <div className="px-3 py-2 flex flex-wrap gap-1 border-t border-base-300">
+                {QUICK_PROMPTS.map((p, i) => (
+                  <button
+                    key={i}
+                    onClick={() => sendMessage(p)}
+                    className="btn btn-xs btn-ghost bg-base-200 rounded-full text-xs font-medium"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Input */}
+            <div className="p-3 border-t border-base-300 bg-base-100 flex gap-2">
+              <input
+                type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything..." 
-                className="input input-sm input-bordered flex-1 focus:outline-primary border-base-300" 
+                onKeyDown={handleKeyDown}
+                placeholder="Ask anything..."
+                className="input input-bordered input-sm flex-1 rounded-xl text-xs focus:border-primary"
               />
-              <button type="submit" className="btn btn-primary btn-sm btn-square">
-                <Send size={16} />
+              <button
+                onClick={() => sendMessage()}
+                disabled={!input.trim() || loading}
+                className="btn btn-primary btn-sm rounded-xl px-3 min-h-0 h-8"
+              >
+                {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
               </button>
-            </form>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Floating Toggle Button */}
-      <motion.button 
-        whileHover={{ scale: 1.05 }}
+      {/* FAB Button */}
+      <motion.button
+        onClick={() => setOpen(!open)}
+        whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.95 }}
-        onClick={() => setIsOpen(!isOpen)}
-        className={`btn btn-circle btn-lg shadow-2xl border-none transition-all duration-500 ${isOpen ? 'btn-neutral rotate-90' : 'btn-primary'}`}
+        className="btn btn-primary btn-circle w-16 h-16 shadow-2xl relative"
       >
-        {isOpen ? <X size={24} /> : <MessageSquare size={24} />}
-        {!isOpen && (
-          <span className="absolute -top-1 -right-1 flex h-4 w-4">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-4 w-4 bg-secondary border-2 border-white"></span>
+        <AnimatePresence mode="wait">
+          {open ? (
+            <motion.span key="close" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}>
+              <X size={24} />
+            </motion.span>
+          ) : (
+            <motion.span key="open" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }}>
+              <Bot size={24} />
+            </motion.span>
+          )}
+        </AnimatePresence>
+
+        {/* Pulse ring */}
+        {!open && (
+          <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-20 pointer-events-none" />
+        )}
+
+        {/* Sparkle badge */}
+        {!open && (
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-warning rounded-full flex items-center justify-center">
+            <Sparkles size={10} className="text-warning-content" />
           </span>
         )}
       </motion.button>

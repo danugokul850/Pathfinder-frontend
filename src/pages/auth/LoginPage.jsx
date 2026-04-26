@@ -10,7 +10,7 @@ const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -19,8 +19,11 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const { data } = await loginUser({ email, password });
-      login(data.token, data.user);
-      toast.success(`Welcome back, ${data.user.name}!`);
+
+      // data here = axios response.data = your backend's full response object
+      // backend sends: { success: true, message: "...", data: { token, user } }
+      login(data.data.token, data.data.user);
+      toast.success(`Welcome back, ${data.data.user.name}!`);
       navigate('/dashboard');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Invalid credentials');
@@ -55,10 +58,13 @@ const LoginPage = () => {
               <label className="label font-bold text-xs uppercase opacity-60">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-3.5 opacity-40" size={18} />
-                <input 
-                  type="email" placeholder="gokul@university.edu" 
+                <input
+                  type="email"
+                  placeholder="gokul@university.edu"
                   className="input input-bordered w-full pl-10 focus:border-primary"
-                  value={email} onChange={(e) => setEmail(e.target.value)} required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
                 />
               </div>
             </div>
@@ -66,14 +72,17 @@ const LoginPage = () => {
             <div className="form-control">
               <label className="label flex justify-between">
                 <span className="label-text font-bold text-xs uppercase opacity-60">Password</span>
-                <Link to="/auth/forgot-password" size={12} className="text-xs text-primary hover:underline font-bold">Forgot?</Link>
+                <Link to="/auth/forgot-password" className="text-xs text-primary hover:underline font-bold">Forgot?</Link>
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3.5 opacity-40" size={18} />
-                <input 
-                  type="password" placeholder="••••••••" 
+                <input
+                  type="password"
+                  placeholder="••••••••"
                   className="input input-bordered w-full pl-10 focus:border-primary"
-                  value={password} onChange={(e) => setPassword(e.target.value)} required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
               </div>
             </div>

@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Zap, Target, Bot } from 'lucide-react';
 import Button from '../components/common/Button';
+import AIChatWidget from '../components/ai/AIChatWidget';
+
+// At the bottom of your return, before closing tag:
+<AIChatWidget />
 
 const HomePage = () => {
   return (
